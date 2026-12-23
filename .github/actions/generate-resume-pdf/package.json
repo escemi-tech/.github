@@ -3,10 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "description": "Generates PDF resumes from JSON resume files.",
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.6"
+    }
+  },
   "dependencies": {
     "jsonresume-theme-escemi": "file:../../../resume/theme",
     "pdf-lib": "^1.17.1",
-    "puppeteer": "^25.16.0",
+    "puppeteer": "^26.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

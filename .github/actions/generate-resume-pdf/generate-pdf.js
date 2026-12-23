@@ -3,6 +3,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");
 const { execFile } = require("node:child_process");
+const { pathToFileURL } = require("node:url");
 const { promisify } = require("node:util");
 const theme = require("jsonresume-theme-escemi");
 const { resolveResume } = require("../../../resume/resolve-resume");
@@ -134,7 +135,8 @@ async function main() {
 
   if (!resumeArg || !outputArg) {
     console.error("Usage: node generate-pdf.js <resume.json> <output.pdf>");
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
   const resumePath = path.resolve(resumeArg);
   const outputPath = path.resolve(outputArg);
@@ -153,14 +155,10 @@ async function main() {
   }
 }
 
-main()
-  .then(() => {
-    process.exit(process.exitCode ?? 0);
-  })
-  .catch((error) => {
-    console.error("Unexpected error while generating PDF:", error);
-    process.exit(1);
-  });
+main().catch((error) => {
+  console.error("Unexpected error while generating PDF:", error);
+  process.exitCode = 1;
+});
 
 async function generatePdfFromHtml(htmlPath, outputPath, renderOptions) {
   await generatePagedPdfFromHtml(htmlPath, outputPath, renderOptions);
@@ -170,7 +168,6 @@ async function generatePagedPdfFromHtml(htmlPath, outputPath, renderOptions) {
   const puppeteer = require("puppeteer");
   const { PDFDocument } = require("pdf-lib");
 
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const isContainerized = await fs
     .access("/.dockerenv")
     .then(() => true)
@@ -194,7 +191,6 @@ async function generatePagedPdfFromHtml(htmlPath, outputPath, renderOptions) {
 
   const launchArgs = [
     "--disable-dev-shm-usage",
-    "--export-tagged-pdf",
     "--allow-file-access-from-files",
   ];
 
@@ -202,31 +198,26 @@ async function generatePagedPdfFromHtml(htmlPath, outputPath, renderOptions) {
     launchArgs.unshift("--no-sandbox", "--disable-setuid-sandbox");
   }
 
-  const browser = await puppeteer.launch({
-    headless: "new",
-    args: launchArgs,
-  });
+  const browser = await puppeteer.launch({ args: launchArgs });
 
   try {
     const page = await browser.newPage();
     page.setDefaultTimeout(PAGEDJS_TIMEOUT_MS);
     await page.emulateMediaType("print");
 
-    await page.goto(`file://${htmlPath}`, { waitUntil: "load" });
-
-    // Our theme already inlines the Paged.js polyfill script; wait until it
-    // finishes building `.pagedjs_pages`.
-    await page.waitForFunction(
-      () =>
-        document.querySelectorAll(".pagedjs_pages .pagedjs_page").length > 0,
-      { timeout: PAGEDJS_TIMEOUT_MS },
+    // The inline polyfill starts as soon as the document is ready.
+    await page.evaluateOnNewDocument(() => {
+      window.PagedConfig = {
+        after({ total }) {
+          window.renderedPageCount = total;
+        },
+      };
+    });
+    await page.goto(pathToFileURL(htmlPath).href);
+    const pageCountHandle = await page.waitForFunction(
+      () => window.renderedPageCount,
     );
-    // Give layout a short beat to settle.
-    await sleep(200);
-
-    const pageCount = await page.evaluate(
-      () => document.querySelectorAll(".pagedjs_pages .pagedjs_page").length,
-    );
+    const pageCount = await pageCountHandle.jsonValue();
 
     const validationEnabled = (() => {
       if (process.env.SKIP_LAYOUT_VALIDATE === "1") {

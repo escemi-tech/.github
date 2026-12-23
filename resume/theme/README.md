@@ -68,16 +68,15 @@ resume export resume.pdf --theme escemi
 
 From the `resume/theme` directory:
 
-Use Node.js 22.12 or newer for local development. Vitest 5 requires that baseline, and the current toolchain is validated on modern Node 22/24 runtimes.
+For local development and tests, jsdom requires Node.js 22.22.2 or later in the 22.x line, 24.15.0 or later in the 24.x line, or Node.js 26 or newer.
 
 ```bash
-npm install
-npm run dev     # launch the Vite-powered preview using resume.en.json
-npm run test    # execute the Vitest suite
-npm run build   # emit dist/ with CJS+ESM bundles and type definitions
+npm ci
+npm test
+npm run build
 ```
 
-The Vite dev server hot-reloads React components, Tailwind styles, and the JSON fixture. `npm run build` compiles the library in dual module formats and ships inline Tailwind styles, so no extra bundling step is required when publishing to npm or using `resume-cli`.
+The build produces CommonJS and ES modules with type declarations, inline styles and the Paged.js polyfill. The host supplies React and React DOM. See [PDF generation](../README.md#manual-generation) to render the resumes with Puppeteer.
 
 ## Usage with JSON Resume
 

@@ -2,7 +2,7 @@
 const Ajv = require("ajv");
 const addFormats = require("ajv-formats");
 const path = require("node:path");
-const schema = require("@jsonresume/schema/schema.json");
+const { schema } = require("@jsonresume/schema");
 const { resolveResume } = require(
   path.resolve(__dirname, "../../../resume/resolve-resume"),
 );

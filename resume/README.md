@@ -47,7 +47,7 @@ All resume files are automatically discovered and processed by the CI/CD pipelin
 
 ## Format
 
-The resume follows the standard [JSON Resume schema v1.0.0](https://jsonresume.org/schema/) without any custom extensions.
+Each resolved resume is validated against the [JSON Resume schema](https://jsonresume.org/schema/) supplied by [`@jsonresume/schema`](../.github/actions/validate-resume/package.json).
 
 ### Supported Languages
 
@@ -104,22 +104,16 @@ The script rewrites the JSON files only when changes are detected and prints a s
 
 ## Validation
 
-The resume data follows the JSON Resume schema v1.0.0. You can validate it using:
+Run the same validation as CI from the repository root. The validator resolves shared fields before checking each variant with Ajv and `ajv-formats`.
 
 ```bash
-npm install -g resume-cli
-# Resolve inheritance before validating manually
-node ./resolve-resume.js ./resume.en.json > /tmp/resume.en.resolved.json
-node ./resolve-resume.js ./resume.fr.json > /tmp/resume.fr.resolved.json
-resume validate /tmp/resume.en.resolved.json
-resume validate /tmp/resume.fr.resolved.json
+make validate-resume
 ```
 
-Or simply validate JSON structure with `jq`:
+To check a single variant after installing the validator's dependencies, run the action directly.
 
 ```bash
-jq empty resume.en.json && echo "✅ Valid"
-jq empty resume.fr.json && echo "✅ Valid"
+node .github/actions/validate-resume/validate.js resume/resume.en.json
 ```
 
 ## LinkedIn Synchronization
@@ -194,7 +188,7 @@ The custom theme (`jsonresume-theme-escemi`) is optimized for:
 - **6-second scannability**: Recruiters can instantly identify key information
 - **Print optimization**: A4 format with stable page breaks and margins
 
-See [themes/escemi/README.md](themes/escemi/README.md) for complete theme documentation.
+See the [theme documentation](theme/README.md) for details.
 
 ### Automatic Generation
 
@@ -203,23 +197,19 @@ See [themes/escemi/README.md](themes/escemi/README.md) for complete theme docume
 
 ### Manual Generation
 
-To generate all PDFs locally using the custom theme:
+From the repository root, run `make setup` after dependency updates to install the version of Chrome required by Puppeteer. PDF generation also requires Ghostscript (`gs`).
 
 ```sh
+make setup
 make generate-pdfs
 ```
 
-To generate a single PDF (useful for debugging), run the generator directly:
+To regenerate a single PDF after setup, build the theme and use the same Chrome cache as `make`.
 
 ```sh
-cd .github/actions/generate-resume-pdf
-npm install
-
-# Example: English
-npm run generate-pdf -- ../../resume/resume.en.json ../../resume/pdf/resume.en.pdf
-
-# Example: English (position-specific)
-npm run generate-pdf -- ../../resume/resume.en.cto.json ../../resume/pdf/resume.en.cto.pdf
+npm --prefix resume/theme run build
+PUPPETEER_CACHE_DIR="$PWD/.github/actions/generate-resume-pdf/.cache/puppeteer" \
+  node .github/actions/generate-resume-pdf/generate-pdf.js resume/resume.en.json resume/pdf/resume.en.pdf
 ```
 
 ## Schema Reference
