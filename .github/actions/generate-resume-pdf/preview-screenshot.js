@@ -1,24 +1,20 @@
-const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const puppeteer = require("puppeteer");
-
-const themePath = path.join(__dirname, "../../../resume/themes/escemi");
-const theme = require(themePath);
+const theme = require("jsonresume-theme-escemi");
+const { resolveResume } = require("../../../resume/resolve-resume");
 
 const resumePath =
   process.argv[2] || path.join(__dirname, "../../../resume/resume.en.json");
-const outputPath = process.argv[3] || "/tmp/resume-preview.png";
+const outputPath =
+  process.argv[3] || path.join(os.tmpdir(), "resume-preview.png");
 
 async function generatePreview() {
+  const resumeData = await resolveResume(resumePath);
+  const html = theme.render(resumeData, { locale: resumeData.meta?.locale });
+  const browser = await puppeteer.launch();
+
   try {
-    const resumeData = JSON.parse(fs.readFileSync(resumePath, "utf-8"));
-    const html = theme.render(resumeData);
-
-    const browser = await puppeteer.launch({
-      headless: "new",
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-    });
-
     const page = await browser.newPage();
     await page.setViewport({
       width: 1200,
@@ -32,13 +28,13 @@ async function generatePreview() {
       fullPage: false,
     });
 
-    await browser.close();
-
     console.log(`✅ Preview generated: ${outputPath}`);
-  } catch (error) {
-    console.error("❌ Error:", error);
-    process.exit(1);
+  } finally {
+    await browser.close();
   }
 }
 
-generatePreview();
+generatePreview().catch((error) => {
+  console.error("❌ Error:", error);
+  process.exitCode = 1;
+});

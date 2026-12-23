@@ -19,23 +19,11 @@ export default defineConfig({
     target: "esnext",
     sourcemap: true,
     emptyOutDir: true,
-    rollupOptions: {
-      external: ["react", "react-dom", "react/jsx-runtime"],
+    rolldownOptions: {
+      external: ["react", "react-dom", "react-dom/server", "react/jsx-runtime"],
       output: {
         exports: "named",
-        globals: {
-          react: "React",
-          "react-dom": "ReactDOM",
-        },
       },
-    },
-  },
-  resolve: {
-    alias: {
-      "pagedjs/dist/paged.polyfill.js": path.resolve(
-        rootDir,
-        "node_modules/pagedjs/dist/paged.polyfill.js",
-      ),
     },
   },
   server: {
